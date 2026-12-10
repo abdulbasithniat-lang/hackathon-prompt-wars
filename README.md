@@ -361,6 +361,38 @@ fresh store.
   user, exposes `/api/health` via `HEALTHCHECK`, and persists `data/`.
 - `docker build -t lostlink-ai . && docker run -p 8787:8787 -e NODE_ENV=production -e ADMIN_KEY=... -e PICKUP_CODE_PEPPER=... -e IMAGE_TOKEN_SECRET=... lostlink-ai`
 
+## Deploying to Vercel
+
+The repo ships `vercel.json` + `api/index.ts`, so the Express app runs as a
+Vercel serverless function:
+
+- `api/index.ts` creates the app once per warm lambda and forwards every
+  request. `src/server.ts` remains the entrypoint for `npm start`.
+- `vercel.json` serves static assets from `public/`, routes the rest to the
+  function, and pins `STORE_BACKEND=memory` + `SEED_DEMO=true` (a serverless
+  filesystem is ephemeral, so the JSON `FileStore` is not used there).
+
+Steps:
+
+1. In Vercel, **Add New → Project** and import
+   `abdulbasithniat-lang/hackathon-prompt-wars`. Keep the root directory as the
+   repo root and the framework preset as **Other**.
+2. Add these **Environment Variables** (Production + Preview):
+   - `ADMIN_KEY` — 16+ characters, not the documented placeholder
+   - `PICKUP_CODE_PEPPER` — 16+ characters
+   - `IMAGE_TOKEN_SECRET` — 16+ characters
+   - `GEMINI_API_KEY` — optional; the offline extractor is used without it
+3. Deploy. The app is then at `https://<project>.vercel.app`, with the API at
+   `/api/*`.
+
+> Why the extra import aliases in `src/app.ts`: Vercel's Node builder
+> type-checks serverless entries against the copies of `helmet` and
+> `express-rate-limit` it bundles, whose CommonJS typings describe the default
+> export as a namespace (TS2349: "has no call signatures"). `createHelmet` and
+> `createRateLimit` give both factories an explicit Express middleware
+> signature, so the same source compiles under Vercel's resolver and the
+> project's installed versions.
+
 ---
 
 ## Production swap points
@@ -385,7 +417,8 @@ swaps stay isolated.
 
 ```
 lostlink-ai/
-├─ public/index.html          # bundled visual prototype
+├─ api/index.ts               # Vercel serverless entrypoint
+├─ vercel.json                # static output + function routing + env
 ├─ scripts/demo-flow.ts       # narrated end-to-end demo
 ├─ src/
 │  ├─ agents/

@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type RequestHandler } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -24,6 +24,19 @@ import {
   notFoundHandler,
   requestContext
 } from "./http/middleware.js";
+
+/**
+ * Vercel's Node builder type-checks serverless entries against the copies of
+ * `helmet` and `express-rate-limit` that it ships, whose older CommonJS
+ * typings describe the default export as a namespace. Calling those imports
+ * directly then fails with TS2349 even though the versions this project
+ * installs type-check cleanly. The aliases below give both factories an
+ * explicit Express middleware signature, so the same source compiles under
+ * either resolver; at runtime the project's own dependency is used.
+ */
+type MiddlewareFactory = (options?: Record<string, unknown>) => RequestHandler;
+const createHelmet = helmet as unknown as MiddlewareFactory;
+const createRateLimit = rateLimit as unknown as MiddlewareFactory;
 
 export interface CreateAppOptions {
   env?: NodeJS.ProcessEnv;
@@ -65,7 +78,7 @@ function buildCors(config: AppConfig) {
 }
 
 function buildHelmet() {
-  return helmet({
+  return createHelmet({
     // Scripts and styles are external files, so no 'unsafe-inline' is needed
     // for either. Inline style attributes are still used by the small demo
     // layout; production can move them to classes and set this to 'none'.
@@ -160,7 +173,7 @@ export async function createApp(
   if (config.rateLimitEnabled) {
     app.use(
       "/api",
-      rateLimit({
+      createRateLimit({
         windowMs: 60_000,
         limit: 180,
         standardHeaders: "draft-7",
