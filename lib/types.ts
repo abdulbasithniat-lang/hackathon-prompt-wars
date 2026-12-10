@@ -157,6 +157,41 @@ export interface ImagePayload {
   dataUrl: string;
 }
 
+export interface ClientMatch extends Omit<MatchRecord, "questions"> {
+  foundItemSummary: FoundItemSummary | null;
+  lostReportSummary?: {
+    id: string;
+    rawText: string;
+    buildingName: string;
+    lostAt: string;
+    contact: string;
+  } | null;
+}
+
+export interface AdminSnapshot {
+  ok: true;
+  mode: "firebase" | "file-persisted";
+  services: {
+    firebase: boolean;
+    gemini: boolean;
+    maps: boolean;
+  };
+  metrics: {
+    found: number;
+    lost: number;
+    matches: number;
+    openFound: number;
+    needsReview: number;
+    pending: number;
+    recovered: number;
+    fraud: number;
+  };
+  foundItems: FoundItemSummary[];
+  matches: ClientMatch[];
+  traces: AgentTrace[];
+  notifications: NotificationRecord[];
+}
+
 export const ALLOWED_CATEGORIES: readonly Category[] = [
   "id_card",
   "phone",

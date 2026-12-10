@@ -10,6 +10,7 @@ import {
 } from "../store";
 import {
   getBuilding,
+  type AdminSnapshot,
   type AgentName,
   type AgentTrace,
   type FoundItem,
@@ -576,7 +577,7 @@ export async function handleHandover(body: Record<string, unknown>) {
   return { ok: true, matchId: match.id, status: "recovered" };
 }
 
-export async function handleAdmin() {
+export async function handleAdmin(): Promise<AdminSnapshot> {
   const [foundItems, lostReports, matches, traces, notifications] =
     await Promise.all([
       listDocs<FoundItem>("foundItems"),
@@ -614,6 +615,7 @@ export async function handleAdmin() {
     services: {
       firebase: firebaseReady(),
       gemini: geminiReady(),
+      maps: true,
     },
     metrics: {
       found: foundItems.length,

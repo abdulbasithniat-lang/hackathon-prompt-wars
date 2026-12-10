@@ -10,6 +10,6 @@
     "outDir": ".test-dist",
     "rootDir": "."
   },
-  "include": ["lib/**/*.ts", "tests/**/*.test.ts"],
+  "include": ["lib/**/*.ts", "app/api/**/*.ts", "tests/**/*.test.ts"],
   "exclude": ["node_modules", ".next"]
 }
