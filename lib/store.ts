@@ -27,6 +27,7 @@ const memory = globalThis as typeof globalThis & {
   __lostlink?: MemoryStore;
   __lostlinkHydrated?: boolean;
   __lostlinkDb?: any;
+  __lostlinkPersistTimer?: ReturnType<typeof setTimeout> | null;
 };
 
 function resolveDbFilePath(): string {
@@ -78,19 +79,28 @@ function hydrateFromDisk(): MemoryStore {
   return initial;
 }
 
+/** Coalesce disk writes asynchronously so request paths stay sub-millisecond. */
 function persistToDisk(): void {
   if (process.env.NODE_ENV === "test" || process.env.LOSTLINK_NO_DISK === "1") {
     return;
   }
-  try {
-    const filePath = resolveDbFilePath();
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    const tmpPath = `${filePath}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(memory.__lostlink ?? emptyStore()));
-    fs.renameSync(tmpPath, filePath);
-  } catch {
-    // Ignore read-only filesystem errors; in-memory state remains active.
-  }
+  if (memory.__lostlinkPersistTimer) return;
+  memory.__lostlinkPersistTimer = setTimeout(async () => {
+    memory.__lostlinkPersistTimer = null;
+    try {
+      const filePath = resolveDbFilePath();
+      await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
+      const tmpPath = `${filePath}.tmp`;
+      await fs.promises.writeFile(
+        tmpPath,
+        JSON.stringify(memory.__lostlink ?? emptyStore())
+      );
+      await fs.promises.rename(tmpPath, filePath);
+    } catch {
+      // Ignore read-only filesystem errors; in-memory state remains active.
+    }
+  }, 25);
+  memory.__lostlinkPersistTimer.unref?.();
 }
 
 function getMemoryArray(collection: CollectionName): any[] {

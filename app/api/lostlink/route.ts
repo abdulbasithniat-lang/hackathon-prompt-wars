@@ -11,12 +11,16 @@ const SECURITY_HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 
-let cachedHtml: string | null = null;
+let cachedHtmlTemplate: string | null = null;
 
-/** Serve the LostLink AI single-page web app with security headers. */
+/** Serve the LostLink AI web app with pre-hydrated bootstrap state and security headers. */
 export async function GET() {
-  if (!cachedHtml) cachedHtml = renderLostLinkHtml();
-  return new NextResponse(cachedHtml, {
+  if (!cachedHtmlTemplate) cachedHtmlTemplate = renderLostLinkHtml();
+  const boot = await dispatchAction({ action: "bootstrap" });
+  const safeJson = JSON.stringify(boot).replace(/</g, "\\u003c");
+  const html = cachedHtmlTemplate.replace("__BOOTSTRAP_JSON__", () => safeJson);
+
+  return new NextResponse(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
       ...SECURITY_HEADERS,

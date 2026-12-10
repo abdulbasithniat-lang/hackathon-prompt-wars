@@ -18,7 +18,7 @@ async function getGeminiClient(): Promise<any | null> {
   return globalForGemini.__lostlinkGenAI;
 }
 
-function withTimeout<T>(promise: Promise<T>, ms = 3500): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms = 2000): Promise<T> {
   return Promise.race([
     promise,
     new Promise<T>((_, reject) =>

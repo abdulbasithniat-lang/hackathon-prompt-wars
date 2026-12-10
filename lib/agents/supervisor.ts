@@ -79,6 +79,9 @@ export async function seedDemo() {
   const rows = [
     {
       id: "found_wallet_black_leather",
+      caption: "Black leather bifold wallet",
+      colour: "black",
+      material: "leather",
       text: "Black leather wallet with blue sticker inside, initials R.K. on ID card, torn right corner.",
       category: "wallet" as const,
       building: "lib",
@@ -91,6 +94,9 @@ export async function seedDemo() {
     },
     {
       id: "found_wallet_black_fabric",
+      caption: "Black fabric wallet",
+      colour: "black",
+      material: "fabric",
       text: "Black fabric wallet with red stitching and two metro cards, no ID.",
       category: "wallet" as const,
       building: "can",
@@ -102,6 +108,9 @@ export async function seedDemo() {
     },
     {
       id: "found_earbuds_white",
+      caption: "White wireless earbuds case",
+      colour: "white",
+      material: "plastic",
       text: "White wireless earbuds case with small scratch and green sticker.",
       category: "earbuds" as const,
       building: "lib",
@@ -113,6 +122,9 @@ export async function seedDemo() {
     },
     {
       id: "found_bottle_blue",
+      caption: "Blue steel water bottle",
+      colour: "blue",
+      material: "steel",
       text: "Blue steel water bottle with dent near cap.",
       category: "bottle" as const,
       building: "sports",
@@ -123,6 +135,9 @@ export async function seedDemo() {
     },
     {
       id: "found_id_card",
+      caption: "College ID card in transparent holder",
+      colour: "yellow",
+      material: "plastic",
       text: "College ID card in transparent holder with yellow lanyard.",
       category: "id_card" as const,
       building: "cs",
@@ -133,19 +148,29 @@ export async function seedDemo() {
     },
   ];
 
+  const { embedText } = await import("../gemini");
+
   await Promise.all(
     rows.map(async (row) => {
       const building = getBuilding(row.building);
-      const intake = await normaliseItem({
-        mode: "found",
-        notes: row.text,
-        category: row.category,
-      });
+      const vectorText = [
+        `${row.colour} ${row.material} ${row.category.replace("_", " ")}`,
+        row.category,
+        row.colour,
+        row.material,
+        row.text,
+      ].join(" ");
+      const embedding = await embedText(vectorText);
 
       const doc: FoundItem = {
         id: row.id,
-        publicCaption: intake.publicCaption,
-        publicAttributes: intake.publicAttributes,
+        publicCaption: row.caption,
+        publicAttributes: {
+          category: row.category,
+          primaryColour: row.colour,
+          material: row.material,
+          brandGuess: "unknown",
+        },
         privateAttributes: row.privateAttributes,
         buildingId: building.id,
         buildingName: building.name,
@@ -154,7 +179,7 @@ export async function seedDemo() {
         foundAt: row.foundAt,
         dropOffDesk: "Main Security Desk",
         notes: row.text,
-        embedding: intake.embedding,
+        embedding,
         status: "open",
         createdBy: "seed",
         createdAt: new Date().toISOString(),
@@ -603,12 +628,13 @@ export async function handleAdmin() {
       fraud: matches.filter((x) => x.fraudFlag).length,
     },
     foundItems: foundItems.map(foundSummary),
-    lostReports: lostReports.map((x) => ({ ...x, embedding: undefined })),
     matches: safeMatches,
-    traces: [...traces].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    notifications: [...notifications].sort((a, b) =>
-      b.createdAt.localeCompare(a.createdAt)
-    ),
+    traces: [...traces]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 30),
+    notifications: [...notifications]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 20),
   };
 }
 

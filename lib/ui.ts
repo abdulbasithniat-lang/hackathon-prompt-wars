@@ -14,7 +14,7 @@ export function renderLostLinkHtml(): string {
 <title>LostLink AI | Privacy-Preserving Multi-Agent Lost & Found</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#f6f3ee;--card:#ffffff;--ink:#14161c;--muted:#5b6270;--line:#e6e0d6;--soft:#f1ece3;
@@ -71,11 +71,10 @@ h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacin
 
 /* hero */
 .hero{position:relative;overflow:hidden;border-radius:34px;padding:60px 56px;background:var(--obsidian);color:#f3efe7;display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;box-shadow:var(--shadow);isolation:isolate}
-.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;z-index:-1;animation:drift 14s ease-in-out infinite alternate}
-.o1{width:460px;height:460px;background:var(--gold);top:-180px;right:-100px}
-.o2{width:380px;height:380px;background:var(--coral);bottom:-200px;left:30%;animation-delay:-5s}
-.o3{width:320px;height:320px;background:var(--teal);bottom:-120px;left:-120px;animation-delay:-9s}
-@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,30px) scale(1.15)}}
+.orb{position:absolute;border-radius:50%;opacity:.5;z-index:-1;pointer-events:none}
+.o1{width:520px;height:520px;background:radial-gradient(circle,var(--gold),transparent 70%);top:-190px;right:-110px}
+.o2{width:440px;height:440px;background:radial-gradient(circle,var(--coral),transparent 70%);bottom:-210px;left:28%}
+.o3{width:380px;height:380px;background:radial-gradient(circle,var(--teal),transparent 70%);bottom:-140px;left:-130px}
 .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E")}
 .kicker{display:inline-flex;align-items:center;gap:9px;color:var(--gold2);text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:700}
 .kicker:before{content:"";width:22px;height:1px;background:var(--gold2)}
@@ -763,14 +762,8 @@ function openPage(name){
   if(name === "verify"){ ensureVerifyReady(); }
   if(name === "admin" && !state.admin){ refreshAdmin(); }
   if(name === "evaluation"){
-    const r = $("cring");
-    let v = 0;
-    const iv = setInterval(()=>{
-      v += 7;
-      if(v >= 91){ v = 91; clearInterval(iv); }
-      r.style.setProperty("--p", v + "%");
-      $("cringVal").textContent = v + "%";
-    }, 16);
+    $("cring").style.setProperty("--p", "91%");
+    $("cringVal").textContent = "91%";
   }
 }
 
@@ -1391,12 +1384,13 @@ function setDefaultTimes(){
 
 async function init(){
   setDefaultTimes();
-  const r = await apiCall({action:"bootstrap"});
-  applyAdmin(r);
+  const boot = window.__BOOTSTRAP__ || await apiCall({action:"bootstrap"});
+  applyAdmin(boot);
   const h = location.hash.replace("#", "");
   openPage(["home","found","lost","matches","verify","admin","evaluation"].includes(h) ? h : "home");
 }
 
+window.__BOOTSTRAP__ = __BOOTSTRAP_JSON__;
 init();
 </script>
 </body>
