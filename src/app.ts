@@ -8,6 +8,7 @@ import { loadConfig, type AppConfig } from "./config.js";
 import { createLogger, silentLogger, type Logger } from "./lib/logger.js";
 import { AppError } from "./lib/errors.js";
 import { createMemoryStore } from "./store/memory.js";
+import { createFileStore } from "./store/file.js";
 import type { Store } from "./store/repository.js";
 import { seedDemo } from "./store/seed.js";
 import { createVisionAnalyzer } from "./agents/vision.js";
@@ -52,7 +53,12 @@ function buildCors(config: AppConfig) {
       callback(new AppError(403, "FORBIDDEN", "Origin is not allowed"));
     },
     methods: ["GET", "POST", "OPTIONS"],
-    allowedHeaders: ["content-type", "x-admin-key", "x-claimant-id", "x-request-id"],
+    allowedHeaders: [
+      "content-type",
+      "x-admin-key",
+      "x-claimant-id",
+      "x-request-id"
+    ],
     exposedHeaders: ["x-request-id"],
     maxAge: 600
   });
@@ -60,13 +66,16 @@ function buildCors(config: AppConfig) {
 
 function buildHelmet() {
   return helmet({
-    // The bundled demo UI uses inline <style>/<script> and Google Fonts.
-    // Production should move to nonces or hashes and drop 'unsafe-inline'.
+    // Scripts and styles are external files, so no 'unsafe-inline' is needed
+    // for either. Inline style attributes are still used by the small demo
+    // layout; production can move them to classes and set this to 'none'.
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        scriptSrc: ["'self'"],
+        scriptSrcAttr: ["'none'"],
+        styleSrc: ["'self'", "https://fonts.googleapis.com"],
+        styleSrcAttr: ["'unsafe-inline'"],
         fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
         imgSrc: ["'self'", "data:"],
         connectSrc: ["'self'"],
@@ -95,7 +104,11 @@ export async function createApp(
     (config.logLevel === "silent"
       ? silentLogger()
       : createLogger({ level: config.logLevel }));
-  const store = options.store ?? createMemoryStore();
+  const store =
+    options.store ??
+    (config.storeBackend === "file"
+      ? createFileStore(config.dataFile)
+      : createMemoryStore());
 
   const vision = createVisionAnalyzer(
     config.geminiApiKey,
@@ -106,12 +119,18 @@ export async function createApp(
   const matching = new MatchingAgent();
   const verification = new VerificationAgent();
   const notifications = new NotificationAgent(store, logger);
-  const recovery = new RecoveryAgent(store, verification, notifications, logger, {
-    pickupCodePepper: config.pickupCodePepper,
-    pickupCodeTtlHours: config.pickupCodeTtlHours,
-    imageTokenSecret: config.imageTokenSecret,
-    imageTokenTtlSeconds: config.imageTokenTtlSeconds
-  });
+  const recovery = new RecoveryAgent(
+    store,
+    verification,
+    notifications,
+    logger,
+    {
+      pickupCodePepper: config.pickupCodePepper,
+      pickupCodeTtlHours: config.pickupCodeTtlHours,
+      imageTokenSecret: config.imageTokenSecret,
+      imageTokenTtlSeconds: config.imageTokenTtlSeconds
+    }
+  );
   const supervisor = new Supervisor(
     store,
     config,

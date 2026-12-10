@@ -66,12 +66,15 @@ export function normalizeColor(value: string): string {
 
 /** Removes control characters / angle brackets from model output, then caps length. */
 export function cleanText(value: string, maxLength = 200): string {
-  return value
-    .replace(/[\u0000-\u001f\u007f\u200b-\u200d\ufeff]/g, " ")
-    .replace(/[<>]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, maxLength);
+  return (
+    value
+      // eslint-disable-next-line no-control-regex -- intentionally strips control characters
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200d\ufeff]/g, " ")
+      .replace(/[<>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, maxLength)
+  );
 }
 
 export function inferVisual(text: string): VisualAttributes {
@@ -86,9 +89,7 @@ export function inferVisual(text: string): VisualAttributes {
   const materials = uniqueStrings(
     MATERIAL_WORDS.filter((material) =>
       new RegExp(`\\b${material}\\b`, "i").test(lower)
-    ).map((material) =>
-      material === "aluminum" ? "aluminium" : material
-    )
+    ).map((material) => (material === "aluminum" ? "aluminium" : material))
   );
 
   const features = PUBLIC_FEATURE_PATTERNS.filter(([, pattern]) =>
@@ -105,7 +106,10 @@ export function inferVisual(text: string): VisualAttributes {
 const CATEGORY_PATTERNS: Array<[Category, RegExp]> = [
   ["Wallet", /\bwallet\b|\bpurse\b|\bbifold\b/],
   ["Phone", /\bphone\b|\biphone\b|\bandroid\b|\bmobile\b/],
-  ["ID card", /\bid\s*card\b|\bidentity\s*card\b|\bstudent\s*card\b|\bcollege\s*id\b/],
+  [
+    "ID card",
+    /\bid\s*card\b|\bidentity\s*card\b|\bstudent\s*card\b|\bcollege\s*id\b/
+  ],
   ["Earbuds", /\bearbuds?\b|\bairpods?\b|\bbuds\b|\bearphones?\b/],
   ["Keys", /\bkeys?\b|\bkeyring\b|\bkey\s?chain\b/],
   ["Bag", /\bbag\b|\bbackpack\b|\brucksack\b|\bhandbag\b|\bsatchel\b/]
@@ -130,6 +134,10 @@ export function buildTitle(
 ): string {
   const color = visual.colors[0] ? capitalize(visual.colors[0]) : "";
   const material = visual.materials[0] ?? "";
-  const categoryLabel = category === "ID card" ? "ID card" : category.toLowerCase();
-  return cleanText([color, material, categoryLabel].filter(Boolean).join(" "), 80);
+  const categoryLabel =
+    category === "ID card" ? "ID card" : category.toLowerCase();
+  return cleanText(
+    [color, material, categoryLabel].filter(Boolean).join(" "),
+    80
+  );
 }

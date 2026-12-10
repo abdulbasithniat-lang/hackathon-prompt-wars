@@ -395,12 +395,7 @@ export function scoreMatch(input: MatchScoreInput): MatchScoreResult {
 
   const signals: MatchSignals = {
     image: bothHaveImages
-      ? imageScore(
-          found.category,
-          found.visual,
-          lost.category,
-          lost.visual
-        )
+      ? imageScore(found.category, found.visual, lost.category, lost.visual)
       : null,
     text: textScore(lost.description, found.notes),
     location: locationScore(lost.location, found.location),

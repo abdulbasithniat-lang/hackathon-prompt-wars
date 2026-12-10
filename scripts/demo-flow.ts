@@ -18,6 +18,7 @@ function env(overrides: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
     NODE_ENV: "development",
     SEED_DEMO: "true",
+    STORE_BACKEND: "memory",
     RATE_LIMIT_ENABLED: "false",
     LOG_LEVEL: "silent",
     ADMIN_KEY,
@@ -27,7 +28,9 @@ function env(overrides: Record<string, string> = {}): NodeJS.ProcessEnv {
   };
 }
 
-async function boot(overrides: Record<string, string> = {}): Promise<AppContext> {
+async function boot(
+  overrides: Record<string, string> = {}
+): Promise<AppContext> {
   return createApp({ env: env(overrides), logger: silentLogger() });
 }
 
@@ -60,7 +63,10 @@ async function happyPath(): Promise<void> {
   heading("1. Service + demo dataset");
   const health = await api(app).get("/api/health").expect(200);
   line("Service", `${health.body.service} v${health.body.version}`);
-  line("Vision", `${health.body.vision.provider} (configured: ${health.body.vision.configured})`);
+  line(
+    "Vision",
+    `${health.body.vision.provider} (configured: ${health.body.vision.configured})`
+  );
   line("Fallback", health.body.vision.fallback);
 
   const meta = await api(app).get("/api/meta").expect(200);
@@ -176,26 +182,30 @@ async function fraudPath(): Promise<void> {
     .send({ matchId: auto.id })
     .expect(201);
 
-  const wrong = started.body.questions.map(
-    (question: { id: string }) => ({
-      questionId: question.id,
-      answer: "not the right answer"
-    })
-  );
+  const wrong = started.body.questions.map((question: { id: string }) => ({
+    questionId: question.id,
+    answer: "not the right answer"
+  }));
 
   const first = await api(app)
     .post(`/api/verify/${started.body.session.id}/answers`)
     .set("x-claimant-id", "demo-claimant")
     .send({ answers: wrong })
     .expect(200);
-  line("Attempt 1", `flagged=${first.body.flagged} remaining=${first.body.attemptsRemaining}`);
+  line(
+    "Attempt 1",
+    `flagged=${first.body.flagged} remaining=${first.body.attemptsRemaining}`
+  );
 
   const second = await api(app)
     .post(`/api/verify/${started.body.session.id}/answers`)
     .set("x-claimant-id", "demo-claimant")
     .send({ answers: wrong })
     .expect(200);
-  line("Attempt 2", `flagged=${second.body.flagged} remaining=${second.body.attemptsRemaining}`);
+  line(
+    "Attempt 2",
+    `flagged=${second.body.flagged} remaining=${second.body.attemptsRemaining}`
+  );
 
   const locked = await api(app)
     .post(`/api/verify/${started.body.session.id}/answers`)

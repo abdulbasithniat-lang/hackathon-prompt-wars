@@ -7,6 +7,8 @@ export interface AppConfig {
   version: string;
   port: number;
   publicDir: string;
+  storeBackend: "memory" | "file";
+  dataFile: string;
   adminKey: string;
   pickupCodePepper: string;
   imageTokenSecret: string;
@@ -163,13 +165,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     nodeEnv,
     version: env.npm_package_version?.trim() || "1.0.0",
     port,
-    publicDir:
-      env.PUBLIC_DIR?.trim() || path.resolve(process.cwd(), "public"),
+    publicDir: env.PUBLIC_DIR?.trim() || path.resolve(process.cwd(), "public"),
+    storeBackend:
+      env.STORE_BACKEND?.trim().toLowerCase() === "memory" || nodeEnv === "test"
+        ? "memory"
+        : "file",
+    dataFile:
+      env.DATA_FILE?.trim() ||
+      path.resolve(process.cwd(), "data", "lostlink.json"),
     adminKey: adminKey || "dev-admin-key-change-me",
-    pickupCodePepper:
-      pickupCodePepper || randomBytes(32).toString("hex"),
-    imageTokenSecret:
-      imageTokenSecret || randomBytes(32).toString("hex"),
+    pickupCodePepper: pickupCodePepper || randomBytes(32).toString("hex"),
+    imageTokenSecret: imageTokenSecret || randomBytes(32).toString("hex"),
     geminiApiKey,
     geminiModel: envString(env, "GEMINI_MODEL", "gemini-2.0-flash"),
     corsOrigins,
@@ -178,13 +184,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     seedDemo: envBool(env, "SEED_DEMO", !isProduction),
     trustUpstreamAuth: envBool(env, "TRUST_UPSTREAM_AUTH", false),
     pickupCodeTtlHours: envInt(env, "PICKUP_CODE_TTL_HOURS", 24, 1, 168),
-    imageTokenTtlSeconds: envInt(
-      env,
-      "IMAGE_TOKEN_TTL_SECONDS",
-      600,
-      30,
-      3600
-    ),
+    imageTokenTtlSeconds: envInt(env, "IMAGE_TOKEN_TTL_SECONDS", 600, 30, 3600),
     logLevel,
     warnings
   };

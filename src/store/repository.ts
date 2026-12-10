@@ -54,18 +54,14 @@ export interface Store {
   createSession(session: VerificationSession): Promise<VerificationSession>;
   updateSession(session: VerificationSession): Promise<VerificationSession>;
   getSession(id: string): Promise<VerificationSession | undefined>;
-  findSessionByMatch(
-    matchId: string
-  ): Promise<VerificationSession | undefined>;
+  findSessionByMatch(matchId: string): Promise<VerificationSession | undefined>;
   listSessions(filter?: {
     status?: SessionStatus;
   }): Promise<VerificationSession[]>;
 
   savePickup(record: PickupCodeRecord): Promise<PickupCodeRecord>;
   getPickupByHash(hash: string): Promise<PickupCodeRecord | undefined>;
-  getPickupBySession(
-    sessionId: string
-  ): Promise<PickupCodeRecord | undefined>;
+  getPickupBySession(sessionId: string): Promise<PickupCodeRecord | undefined>;
   updatePickup(record: PickupCodeRecord): Promise<PickupCodeRecord>;
   listPickups(): Promise<PickupCodeRecord[]>;
   consumePickup(hash: string, at: string): Promise<PickupConsumeResult>;

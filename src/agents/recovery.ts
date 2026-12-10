@@ -150,12 +150,12 @@ export class RecoveryAgent {
         const prompt = prompts.get(id);
         return prompt ? { id, prompt } : null;
       })
-      .filter((question): question is VerificationQuestion => question !== null);
+      .filter(
+        (question): question is VerificationQuestion => question !== null
+      );
   }
 
-  private async promptMap(
-    itemId: string
-  ): Promise<Map<string, string>> {
+  private async promptMap(itemId: string): Promise<Map<string, string>> {
     const found = await this.store.getFound(itemId);
     const map = new Map<string, string>();
     for (const detail of found?.privateDetails ?? []) {
@@ -230,10 +230,16 @@ export class RecoveryAgent {
     };
 
     await this.store.createSession(session);
-    await this.trace(match.caseId, "Opened verification session", startedAt, true, {
-      sessionId: session.id,
-      matchId: match.id
-    });
+    await this.trace(
+      match.caseId,
+      "Opened verification session",
+      startedAt,
+      true,
+      {
+        sessionId: session.id,
+        matchId: match.id
+      }
+    );
 
     return { session, questions, reused: false };
   }
@@ -254,9 +260,7 @@ export class RecoveryAgent {
     return {
       session,
       questions:
-        session.status === "pending"
-          ? this.questionsFor(session, prompts)
-          : []
+        session.status === "pending" ? this.questionsFor(session, prompts) : []
     };
   }
 
@@ -387,11 +391,17 @@ export class RecoveryAgent {
         caseId: found.caseId,
         correctCount: grade.correctCount
       });
-      await this.trace(found.caseId, "Claim flagged after failed attempts", startedAt, false, {
-        sessionId: session.id,
-        correctCount: grade.correctCount,
-        total: grade.total
-      });
+      await this.trace(
+        found.caseId,
+        "Claim flagged after failed attempts",
+        startedAt,
+        false,
+        {
+          sessionId: session.id,
+          correctCount: grade.correctCount,
+          total: grade.total
+        }
+      );
 
       return {
         passed: false,
@@ -403,12 +413,18 @@ export class RecoveryAgent {
     }
 
     await this.store.updateSession(updated);
-    await this.trace(found.caseId, "Verification attempt failed", startedAt, true, {
-      sessionId: session.id,
-      correctCount: grade.correctCount,
-      total: grade.total,
-      attemptsRemaining
-    });
+    await this.trace(
+      found.caseId,
+      "Verification attempt failed",
+      startedAt,
+      true,
+      {
+        sessionId: session.id,
+        correctCount: grade.correctCount,
+        total: grade.total,
+        attemptsRemaining
+      }
+    );
 
     return {
       passed: false,
@@ -452,10 +468,7 @@ export class RecoveryAgent {
     return this.mintImageToken(session.id, found.id);
   }
 
-  async protectedImage(
-    itemId: string,
-    token: string
-  ): Promise<ProtectedImage> {
+  async protectedImage(itemId: string, token: string): Promise<ProtectedImage> {
     const payload = verifyImageToken(token, this.config.imageTokenSecret);
     if (!payload) {
       throw unauthorized("Image link is invalid or has expired");

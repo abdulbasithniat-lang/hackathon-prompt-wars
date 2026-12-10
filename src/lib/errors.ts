@@ -42,7 +42,9 @@ export function unauthorized(message = "Authentication required"): AppError {
   return new AppError(401, "UNAUTHORIZED", message);
 }
 
-export function forbidden(message = "You do not have access to this resource"): AppError {
+export function forbidden(
+  message = "You do not have access to this resource"
+): AppError {
   return new AppError(403, "FORBIDDEN", message);
 }
 

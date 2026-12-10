@@ -161,11 +161,18 @@ export class Supervisor {
     };
 
     await this.store.createFound(item);
-    await this.trace(item.caseId, "Intake", "Structured found item", startedAt, true, {
-      category: item.category,
-      model: analysis.model,
-      privateDetails: item.privateDetails.length
-    });
+    await this.trace(
+      item.caseId,
+      "Intake",
+      "Structured found item",
+      startedAt,
+      true,
+      {
+        category: item.category,
+        model: analysis.model,
+        privateDetails: item.privateDetails.length
+      }
+    );
 
     const matches = await this.matchFound(item, true);
     const updated = (await this.store.getFound(item.id)) ?? item;
@@ -425,6 +432,39 @@ export class Supervisor {
     return toPublicFound(found);
   }
 
+  /**
+   * Aggregate, privacy-safe counters for the public landing page. No item,
+   * claimant or contact data is included.
+   */
+  async stats(): Promise<{
+    openFound: number;
+    openLost: number;
+    recovered: number;
+    activeMatches: number;
+    reviewQueue: number;
+    generatedAt: string;
+  }> {
+    const founds = await this.store.listFound();
+    const losts = await this.store.listLost();
+    const matches = await this.store.listMatches({ bands: ["auto", "review"] });
+    return {
+      openFound: founds.filter(
+        (found) => found.status === "open" || found.status === "matched"
+      ).length,
+      openLost: losts.filter(
+        (lost) => lost.status === "open" || lost.status === "matched"
+      ).length,
+      recovered: founds.filter((found) => found.status === "recovered").length,
+      activeMatches: matches.filter(
+        (match) => !match.decision || match.decision === "approved"
+      ).length,
+      reviewQueue: matches.filter(
+        (match) => match.band === "review" && !match.decision
+      ).length,
+      generatedAt: new Date().toISOString()
+    };
+  }
+
   async dashboard(): Promise<AdminDashboard> {
     const founds = await this.store.listFound();
     const openFound = founds
@@ -562,10 +602,17 @@ export class Supervisor {
       found.title,
       decision
     );
-    await this.trace(match.caseId, "Supervisor", "Manual match review", startedAt, true, {
-      matchId: match.id,
-      decision
-    });
+    await this.trace(
+      match.caseId,
+      "Supervisor",
+      "Manual match review",
+      startedAt,
+      true,
+      {
+        matchId: match.id,
+        decision
+      }
+    );
 
     const session = await this.store.findSessionByMatch(match.id);
     return toPublicMatch(updated, found, session);
@@ -640,6 +687,10 @@ export class Supervisor {
       product: "LostLink AI",
       version: this.config.version,
       environment: this.config.nodeEnv,
+      persistence: {
+        backend: this.config.storeBackend,
+        durable: this.config.storeBackend === "file"
+      },
       categories: [...CATEGORIES],
       lostCategoryInputs: [...LOST_CATEGORY_INPUTS],
       dropOffDesks: [...DROP_OFF_DESKS],

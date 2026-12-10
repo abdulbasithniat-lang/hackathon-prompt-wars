@@ -48,7 +48,15 @@ describe("public/private split", () => {
     ];
 
     const traits = sanitisePublicTraits(
-      ["wallet", "black", "blue", "navy", "sticker blue", "torn", "college ID card"],
+      [
+        "wallet",
+        "black",
+        "blue",
+        "navy",
+        "sticker blue",
+        "torn",
+        "college ID card"
+      ],
       details
     );
 

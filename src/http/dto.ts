@@ -27,6 +27,7 @@ export function toPublicFound(item: FoundItem): PublicFoundItem {
     dropOffDesk: item.dropOffDesk,
     hasImage: item.hasImage,
     imageProtected: true,
+    privateDetailCount: item.privateDetails.length,
     status: item.status,
     warnings: [...item.warnings]
   };

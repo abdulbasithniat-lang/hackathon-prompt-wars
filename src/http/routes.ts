@@ -1,4 +1,9 @@
-import { Router, type NextFunction, type Request, type Response } from "express";
+import {
+  Router,
+  type NextFunction,
+  type Request,
+  type Response
+} from "express";
 import multer from "multer";
 import type { AppConfig } from "../config.js";
 import type { Supervisor } from "../agents/supervisor.js";
@@ -64,7 +69,11 @@ function decodeBase64(input: string): Buffer {
 function extractImage(req: Request): ExtractedImage | undefined {
   if (req.file) {
     if (req.file.size > MAX_IMAGE_BYTES) {
-      throw new AppError(413, "PAYLOAD_TOO_LARGE", "Photo exceeds the 5 MB limit");
+      throw new AppError(
+        413,
+        "PAYLOAD_TOO_LARGE",
+        "Photo exceeds the 5 MB limit"
+      );
     }
     const mime = detectImageMime(req.file.buffer);
     if (!mime) {
@@ -83,7 +92,11 @@ function extractImage(req: Request): ExtractedImage | undefined {
 
   const buffer = decodeBase64(raw);
   if (buffer.length > MAX_IMAGE_BYTES) {
-    throw new AppError(413, "PAYLOAD_TOO_LARGE", "Photo exceeds the 5 MB limit");
+    throw new AppError(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "Photo exceeds the 5 MB limit"
+    );
   }
   const mime = detectImageMime(buffer);
   if (!mime) {
@@ -165,6 +178,13 @@ export function createApiRouter(
   router.get("/meta", (_req, res) => {
     res.json(supervisor.meta());
   });
+
+  router.get(
+    "/stats",
+    asyncHandler(async (_req, res) => {
+      res.json(await supervisor.stats());
+    })
+  );
 
   router.post(
     "/found",

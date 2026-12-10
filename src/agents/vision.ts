@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { Category, VisualAttributes } from "../types.js";
-import { cleanText, detectCategory, normalizeColor, uniqueStrings } from "../lib/visual.js";
+import {
+  cleanText,
+  detectCategory,
+  normalizeColor,
+  uniqueStrings
+} from "../lib/visual.js";
 import type { Logger } from "../lib/logger.js";
 
 export interface VisionPrivateDetailCandidate {
@@ -97,13 +102,20 @@ function normaliseVisual(
   visual: z.infer<typeof VisualSchema>
 ): VisualAttributes {
   const colors = uniqueStrings(
-    (visual?.colors ?? []).map((color) => cleanText(color, 30)).filter(Boolean).map(normalizeColor)
+    (visual?.colors ?? [])
+      .map((color) => cleanText(color, 30))
+      .filter(Boolean)
+      .map(normalizeColor)
   ).slice(0, 6);
   const materials = uniqueStrings(
-    (visual?.materials ?? []).map((material) => cleanText(material, 30).toLowerCase()).filter(Boolean)
+    (visual?.materials ?? [])
+      .map((material) => cleanText(material, 30).toLowerCase())
+      .filter(Boolean)
   ).slice(0, 6);
   const features = uniqueStrings(
-    (visual?.features ?? []).map((feature) => cleanText(feature, 40).toLowerCase()).filter(Boolean)
+    (visual?.features ?? [])
+      .map((feature) => cleanText(feature, 40).toLowerCase())
+      .filter(Boolean)
   ).slice(0, 10);
   const shape = visual?.shape ? cleanText(visual.shape, 40) : undefined;
   return {
@@ -114,7 +126,9 @@ function normaliseVisual(
   };
 }
 
-function normaliseAnalysis(raw: z.infer<typeof VisionAnalysisSchema>): VisionAnalysis {
+function normaliseAnalysis(
+  raw: z.infer<typeof VisionAnalysisSchema>
+): VisionAnalysis {
   const publicTraits = uniqueStrings(
     (raw.publicTraits ?? [])
       .map((trait) => cleanText(trait, 40))

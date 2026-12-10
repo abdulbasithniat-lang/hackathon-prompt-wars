@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-  CATEGORIES,
-  LOST_CATEGORY_INPUTS
-} from "../types.js";
+import { CATEGORIES, LOST_CATEGORY_INPUTS } from "../types.js";
 import { DROP_OFF_DESKS } from "../lib/campus.js";
 import { badRequest } from "../lib/errors.js";
 

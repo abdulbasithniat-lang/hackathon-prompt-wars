@@ -21,6 +21,22 @@ function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
+/** Serialisable full-store snapshot used by the durable file adapter. */
+export interface StoreSnapshot {
+  version: 1;
+  found: FoundItem[];
+  lost: LostReport[];
+  matches: MatchRecord[];
+  sessions: VerificationSession[];
+  pickups: PickupCodeRecord[];
+  flags: FraudFlag[];
+  notifications: NotificationRecord[];
+  traces: TraceRecord[];
+  handovers: HandoverRecord[];
+  counters: Record<string, number>;
+  sequence: number;
+}
+
 /**
  * In-memory Store implementation. Every method clones on read/write so agents
  * cannot mutate shared state by accident.
@@ -57,6 +73,64 @@ export class MemoryStore implements Store {
     this.sequence = 0;
   }
 
+  /** Full, structured clone of the store. Safe to persist as JSON. */
+  snapshot(): StoreSnapshot {
+    return {
+      version: 1,
+      found: [...this.found.values()].map(clone),
+      lost: [...this.lost.values()].map(clone),
+      matches: [...this.matches.values()].map(clone),
+      sessions: [...this.sessions.values()].map(clone),
+      pickups: [...this.pickups.values()].map(clone),
+      flags: this.flags.map(clone),
+      notifications: this.notifications.map(clone),
+      traces: this.traces.map(clone),
+      handovers: this.handovers.map(clone),
+      counters: Object.fromEntries(this.counters),
+      sequence: this.sequence
+    };
+  }
+
+  /** Rehydrates from a snapshot produced by `snapshot()`. */
+  restore(snapshot: StoreSnapshot): void {
+    this.found.clear();
+    this.lost.clear();
+    this.matches.clear();
+    this.matchByPair.clear();
+    this.sessions.clear();
+    this.pickups.clear();
+    this.flags = [];
+    this.notifications = [];
+    this.traces = [];
+    this.handovers = [];
+    this.counters.clear();
+    this.sequence = 0;
+    for (const item of snapshot.found ?? [])
+      this.found.set(item.id, clone(item));
+    for (const report of snapshot.lost ?? []) {
+      this.lost.set(report.id, clone(report));
+    }
+    for (const match of snapshot.matches ?? []) {
+      this.matches.set(match.id, clone(match));
+      this.matchByPair.set(
+        `${match.foundItemId}|${match.lostReportId}`,
+        match.id
+      );
+    }
+    for (const session of snapshot.sessions ?? []) {
+      this.sessions.set(session.id, clone(session));
+    }
+    for (const pickup of snapshot.pickups ?? []) {
+      this.pickups.set(pickup.hash, clone(pickup));
+    }
+    this.flags = (snapshot.flags ?? []).map(clone);
+    this.notifications = (snapshot.notifications ?? []).map(clone);
+    this.traces = (snapshot.traces ?? []).map(clone);
+    this.handovers = (snapshot.handovers ?? []).map(clone);
+    this.counters = new Map(Object.entries(snapshot.counters ?? {}));
+    this.sequence = snapshot.sequence ?? 0;
+  }
+
   nextId(prefix: string, start = 1, pad = 0): string {
     const current = this.counters.get(prefix) ?? start - 1;
     const next = current + 1;
@@ -71,13 +145,15 @@ export class MemoryStore implements Store {
   }
 
   async createFound(item: FoundItem): Promise<FoundItem> {
-    if (this.found.has(item.id)) throw new Error(`Found item ${item.id} exists`);
+    if (this.found.has(item.id))
+      throw new Error(`Found item ${item.id} exists`);
     this.found.set(item.id, clone(item));
     return clone(item);
   }
 
   async updateFound(item: FoundItem): Promise<FoundItem> {
-    if (!this.found.has(item.id)) throw new Error(`Found item ${item.id} missing`);
+    if (!this.found.has(item.id))
+      throw new Error(`Found item ${item.id} missing`);
     this.found.set(item.id, clone(item));
     return clone(item);
   }
@@ -87,7 +163,9 @@ export class MemoryStore implements Store {
     return value ? clone(value) : undefined;
   }
 
-  async listFound(filter?: Filter<"status", FoundStatus>): Promise<FoundItem[]> {
+  async listFound(
+    filter?: Filter<"status", FoundStatus>
+  ): Promise<FoundItem[]> {
     const values = [...this.found.values()];
     const filtered = filter?.status
       ? values.filter((item) => item.status === filter.status)
@@ -96,7 +174,8 @@ export class MemoryStore implements Store {
   }
 
   async createLost(report: LostReport): Promise<LostReport> {
-    if (this.lost.has(report.id)) throw new Error(`Lost report ${report.id} exists`);
+    if (this.lost.has(report.id))
+      throw new Error(`Lost report ${report.id} exists`);
     this.lost.set(report.id, clone(report));
     return clone(report);
   }
@@ -124,7 +203,10 @@ export class MemoryStore implements Store {
 
   async saveMatch(match: MatchRecord): Promise<MatchRecord> {
     this.matches.set(match.id, clone(match));
-    this.matchByPair.set(`${match.foundItemId}|${match.lostReportId}`, match.id);
+    this.matchByPair.set(
+      `${match.foundItemId}|${match.lostReportId}`,
+      match.id
+    );
     return clone(match);
   }
 

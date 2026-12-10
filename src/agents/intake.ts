@@ -178,10 +178,7 @@ export function extractHeuristicDetails(
   const contents = notes.match(
     /\b(?:contains?|inside\s+(?:is|are)|with)\s+(?:a|an|my|the)?\s*([a-z0-9][a-z0-9\s]{2,40}?)(?=[.,;]|$)/i
   )?.[1];
-  if (
-    contents &&
-    !/\b(sticker|initial|torn|tear|damage)\b/i.test(contents)
-  ) {
+  if (contents && !/\b(sticker|initial|torn|tear|damage)\b/i.test(contents)) {
     add("What is inside the item?", cleanText(contents, 80));
   }
 
@@ -213,7 +210,9 @@ export function extractHeuristicDetails(
       ...detail,
       prompt,
       answer,
-      aliases: uniqueStrings(detail.aliases.map((alias) => cleanText(alias, 100)))
+      aliases: uniqueStrings(
+        detail.aliases.map((alias) => cleanText(alias, 100))
+      )
     });
   }
 
@@ -285,7 +284,12 @@ function publicTraitsFor(
       ? []
       : [category === "ID card" ? "ID card" : category.toLowerCase()];
   return uniqueStrings(
-    [...categoryTrait, ...visual.colors, ...visual.materials, ...visual.features]
+    [
+      ...categoryTrait,
+      ...visual.colors,
+      ...visual.materials,
+      ...visual.features
+    ]
       .map((trait) => cleanText(trait, 40))
       .filter(Boolean)
   );
@@ -435,7 +439,9 @@ export class IntakeAgent {
         ? ["Photo analysis fell back to the offline extractor."]
         : []),
       ...(!input.hasImage
-        ? ["No photo supplied; image weight shifted to text, location and time."]
+        ? [
+            "No photo supplied; image weight shifted to text, location and time."
+          ]
         : [])
     ]);
 

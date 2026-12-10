@@ -23,10 +23,17 @@ npm run dev               # http://localhost:8787
 Open <http://localhost:8787> for the bundled frontend, or
 <http://localhost:8787/api/health> for the API.
 
+The bundled UI (`public/index.html` + `public/app.js` + `public/styles.css`) is
+fully API-backed: every score, pickup code, fraud flag and dashboard row is
+fetched from the live server. There are no hard-coded percentages or demo
+answers in the client.
+
 ```bash
 npm run demo              # narrated end-to-end workflow in the terminal
-npm test                  # 52 tests
+npm test                  # 65 tests
 npm run typecheck
+npm run lint              # ESLint (typescript-eslint)
+npm run format:check      # Prettier check
 npm run build && npm start
 ```
 
@@ -43,6 +50,8 @@ npm run build && npm start
 | `npm run test:coverage` | Coverage report |
 | `npm run demo` | In-process walkthrough of the full workflow |
 | `npm run typecheck` | Strict TypeScript check, no emit |
+| `npm run lint` | ESLint over `src`, `tests`, `scripts` |
+| `npm run format` | Prettier write for TypeScript sources |
 
 ---
 
@@ -74,7 +83,7 @@ npm run build && npm start
                                                  │
                                        ┌─────────▼─────────┐
                                        │   Store (interface)│
-                                       │  memory / Firestore│
+                                       │ file / memory      │
                                        └───────────────────┘
 ```
 
@@ -87,9 +96,16 @@ npm run build && npm start
 | **Recovery** | Mints hashed, expiring, single-use pickup codes; redeems them atomically; issues signed photo tokens. |
 | **Supervisor** | Orchestrates the graph, persists match state, handles admin review and the dashboard. |
 
-The persistence boundary is `src/store/repository.ts`. The demo uses an
-in-memory implementation with atomic `consumePickup`; a Firestore adapter only
-needs to implement the same interface.
+The persistence boundary is `src/store/repository.ts`. Two adapters ship today:
+
+- `MemoryStore` — reference implementation with atomic `consumePickup`, used by
+  the test suite (`NODE_ENV=test` forces it).
+- `FileStore` — durable JSON snapshot written atomically (temp file + rename)
+  after every mutation, rehydrated on boot. Enabled by default outside tests
+  (`STORE_BACKEND=file`, `DATA_FILE=data/lostlink.json`). A corrupt snapshot is
+  moved aside as `*.corrupt` instead of blocking boot.
+
+A Firestore/Postgres adapter only needs to implement the same interface.
 
 ---
 
@@ -308,9 +324,10 @@ These are enforced in code, not by convention:
 - Production startup fails if `ADMIN_KEY`, `PICKUP_CODE_PEPPER` or
   `IMAGE_TOKEN_SECRET` is missing, still a documented placeholder, or shorter
   than 16 characters. Demo seeding and reset default to off in production.
-- The demo CSP allows inline `<style>`/`<script>` for the bundled static UI.
-  Replace `'unsafe-inline'` with nonces or hashes before exposing a hardened
-  deployment.
+- The CSP ships with `script-src 'self'` and `script-src-attr 'none'` — the demo
+  UI uses external `app.js`/`styles.css`, so **no inline script or style is
+  allowed**. Only inline style *attributes* remain for the small layout, which
+  production can move to classes by setting `styleSrcAttr: 'none'`.
 
 ---
 
@@ -328,9 +345,21 @@ These are enforced in code, not by convention:
 handover → dashboard) and the fraud path (two failures → flag → lock) on a
 fresh store.
 
-> The bundled `public/index.html` is the visual prototype. Its hard-coded
-> percentages (91%, 62%) and code (`LNK7R2`) are illustrative; the backend is
-> the source of truth. Wire the UI to the endpoints above when ready.
+> The bundled UI is fully wired to the API: the founder intake, lost report,
+> matches, verification, handover and admin pages all call the live endpoints
+> shown above. Scores, bands, pickup codes and fraud flags are computed by the
+> server; the client only renders what it receives. Demo values such as `91%`,
+> `62%` and `LNK7R2` are gone.
+
+---
+
+## CI and containers
+
+- `.github/workflows/ci.yml` runs install → typecheck → tests → build → lint →
+  format check on Node 20, then builds the Docker image.
+- `Dockerfile` is a multi-stage Node 20 Alpine build that runs as a non-root
+  user, exposes `/api/health` via `HEALTHCHECK`, and persists `data/`.
+- `docker build -t lostlink-ai . && docker run -p 8787:8787 -e NODE_ENV=production -e ADMIN_KEY=... -e PICKUP_CODE_PEPPER=... -e IMAGE_TOKEN_SECRET=... lostlink-ai`
 
 ---
 
@@ -338,7 +367,7 @@ fresh store.
 
 | Concern | Demo | Production path |
 | --- | --- | --- |
-| Persistence | `MemoryStore` (resets on restart) | Implement `Store` with Firestore; make `consumePickup`, `updateSession`, `saveMatch` transactional |
+| Persistence | `FileStore` JSON snapshot | Implement `Store` with Firestore; make `consumePickup`, `updateSession`, `saveMatch` transactional |
 | Vision | Gemini REST + deterministic fallback | Set `GEMINI_API_KEY` / `GEMINI_MODEL`; keep the fallback for outages |
 | Auth | `x-claimant-id` header | Firebase Auth / OIDC; map the verified UID to `claimantId` and ignore client-supplied ids |
 | Admin | Static `x-admin-key` | Firebase custom claims or IAM; keep server-side authorization checks |
@@ -373,40 +402,52 @@ lostlink-ai/
 │  │  ├─ schemas.ts           # Zod request schemas
 │  │  └─ dto.ts               # public allow-list projections
 │  ├─ lib/                    # scoring, security, campus data, logging
-│  ├─ store/                  # Store interface, memory adapter, seed data
+│  ├─ store/                  # Store interface, memory + file adapters, seed
 │  ├─ app.ts                  # application factory
 │  ├─ server.ts               # process entry point
 │  ├─ config.ts               # env parsing + production guards
 │  └─ types.ts                # domain + DTO types
-└─ tests/                     # scoring, intake, verification, API integration
+├─ public/                    # API-backed demo UI (index.html, app.js, styles.css)
+└─ tests/                     # scoring, intake, verification, store, vision, API
 ```
 
 ---
 
 ## Tests
 
-`npm test` runs 52 tests:
+`npm test` runs 65 tests across 8 files:
 
 - **Scoring** — weight sums, no-photo redistribution, auto/review/hidden
   boundaries, location decay, `TAU` time decay, found-before-lost, synonyms.
 - **Config** — production secret enforcement (missing, short, placeholder),
-  safe numeric bounds, development fallbacks and warnings.
+  safe numeric bounds, development fallbacks, store backend selection.
 - **Intake** — heuristic detail extraction, public/private split, no private
   answer leaks, category/visual inference.
 - **Verification** — normalisation, aliases, exact single-letter initials,
   answer/alias eligibility, 2-of-3 grading.
+- **Durable store** — restart rehydration, deterministic ids, persistence of
+  single-use pickup redemption, corrupt-snapshot recovery.
+- **Vision** — Gemini response parsing/normalisation, transient-failure retry,
+  double-failure rejection for the offline fallback, analyzer selection.
 - **API integration** — privacy DTOs, live match bands, validation, magic-byte
   rejection, pass + handover, single-use reuse, fraud flag + lock, admin auth,
   review approval + notification, protected image tokens (valid, missing,
-  tampered, wrong item).
+  tampered, wrong item), public stats.
+- **Frontend contract** — no hard-coded demo scores/codes/answers, every page
+  calls the live API, external assets only, accessibility basics, strict CSP
+  served without `unsafe-inline` for scripts.
+
+CI (`.github/workflows/ci.yml`) runs typecheck, tests, build, lint, format check
+and a Docker build on every push and pull request.
 
 ---
 
 ## Limitations
 
-- In-memory storage means data disappears on restart; this is intentional for
-  the demo and isolated behind `Store`.
+- Persistence is a single-process JSON snapshot, not a transactional database;
+  it is isolated behind `Store` for a Firestore/Postgres swap.
 - Claimant identity is a header stand-in, not real authentication.
-- The static frontend is not wired to the API.
+- The demo UI is API-backed but intentionally single-claimant; swap in Firebase
+  Auth to derive `claimantId` from the verified UID.
 - Gemini is optional; the offline extractor is deterministic and conservative,
   not a substitute for a tuned model on messy free text.

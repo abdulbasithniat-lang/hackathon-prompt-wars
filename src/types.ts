@@ -42,7 +42,8 @@ export interface PrivateDetail {
   source: "gemini" | "heuristic" | "seed";
 }
 
-export type FoundStatus = "open" | "review" | "matched" | "claimed" | "recovered";
+export type FoundStatus =
+  "open" | "review" | "matched" | "claimed" | "recovered";
 
 export interface FoundItem {
   id: string;
@@ -221,6 +222,8 @@ export interface PublicFoundItem {
   hasImage: boolean;
   /** Images are never public before ownership verification. */
   imageProtected: true;
+  /** How many private questions this item can support. Never the answers. */
+  privateDetailCount: number;
   status: FoundStatus;
   warnings: string[];
 }

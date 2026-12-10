@@ -1,7 +1,4 @@
-import type {
-  FoundItem,
-  LostReport
-} from "../types.js";
+import type { FoundItem, LostReport } from "../types.js";
 import type { MatchScoreResult } from "../lib/scoring.js";
 import { scoreMatch } from "../lib/scoring.js";
 import { isVerificationReady } from "./verification.js";

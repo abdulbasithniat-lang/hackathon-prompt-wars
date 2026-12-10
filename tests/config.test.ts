@@ -42,9 +42,9 @@ describe("configuration", () => {
   });
 
   it("rejects short and placeholder secrets in production", () => {
-    expect(() =>
-      loadConfig(productionEnv({ ADMIN_KEY: "short" }))
-    ).toThrow(/at least 16 characters/);
+    expect(() => loadConfig(productionEnv({ ADMIN_KEY: "short" }))).toThrow(
+      /at least 16 characters/
+    );
 
     expect(() =>
       loadConfig(productionEnv({ ADMIN_KEY: "dev-admin-key-change-me" }))
@@ -78,5 +78,19 @@ describe("configuration", () => {
     expect(config.port).toBe(8787);
     expect(config.pickupCodeTtlHours).toBe(24);
     expect(config.imageTokenTtlSeconds).toBe(600);
+  });
+
+  it("uses a durable store outside tests and memory in tests", () => {
+    expect(loadConfig(productionEnv()).storeBackend).toBe("file");
+    expect(loadConfig({ NODE_ENV: "development" }).storeBackend).toBe("file");
+    expect(loadConfig({ NODE_ENV: "test" }).storeBackend).toBe("memory");
+    expect(
+      loadConfig({ NODE_ENV: "development", STORE_BACKEND: "memory" })
+        .storeBackend
+    ).toBe("memory");
+    expect(
+      loadConfig({ NODE_ENV: "development", DATA_FILE: "custom/data.json" })
+        .dataFile
+    ).toBe("custom/data.json");
   });
 });

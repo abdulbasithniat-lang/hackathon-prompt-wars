@@ -1,8 +1,4 @@
-import type {
-  FoundItem,
-  LostReport,
-  PrivateDetail
-} from "../types.js";
+import type { FoundItem, LostReport, PrivateDetail } from "../types.js";
 import { CAMPUS_LOCATIONS } from "../lib/campus.js";
 import type { Store } from "./repository.js";
 
@@ -25,10 +21,7 @@ function detail(
  * Scores are computed by the real matching agent after seeding (see
  * Supervisor.reindexAllMatches), not hard-coded here.
  */
-export async function seedDemo(
-  store: Store,
-  now = new Date()
-): Promise<void> {
+export async function seedDemo(store: Store, now = new Date()): Promise<void> {
   const createdAt = now.toISOString();
 
   await store.createFound({
@@ -50,12 +43,11 @@ export async function seedDemo(
         "r",
         ["r."]
       ),
-      detail(
-        "F1-pd-3",
-        "What damage is visible on the wallet?",
-        "torn",
-        ["tear", "ripped", "corner torn"]
-      )
+      detail("F1-pd-3", "What damage is visible on the wallet?", "torn", [
+        "tear",
+        "ripped",
+        "corner torn"
+      ])
     ],
     location: CAMPUS_LOCATIONS.Library,
     foundAt: minutesAgo(now, 105),
@@ -87,12 +79,10 @@ export async function seedDemo(
         "blue",
         ["navy", "dark blue"]
       ),
-      detail(
-        "F2-pd-2",
-        "Which card is inside the wallet?",
-        "college ID",
-        ["college id card", "student id"]
-      ),
+      detail("F2-pd-2", "Which card is inside the wallet?", "college ID", [
+        "college id card",
+        "student id"
+      ]),
       detail("F2-pd-3", "Does the wallet have a zip pocket?", "yes", ["y"])
     ],
     location: CAMPUS_LOCATIONS.Canteen,
@@ -118,23 +108,17 @@ export async function seedDemo(
     title: "White wireless earbuds case",
     publicTraits: ["earbuds", "white", "wireless", "case"],
     privateDetails: [
-      detail(
-        "F3-pd-1",
-        "What colour is the mark on the left earbud?",
-        "red",
-        ["maroon"]
-      ),
+      detail("F3-pd-1", "What colour is the mark on the left earbud?", "red", [
+        "maroon"
+      ]),
       detail(
         "F3-pd-2",
         "What is the first letter of the name on the case?",
         "s"
       ),
-      detail(
-        "F3-pd-3",
-        "What damage is visible on the case?",
-        "scratched",
-        ["scratch"]
-      )
+      detail("F3-pd-3", "What damage is visible on the case?", "scratched", [
+        "scratch"
+      ])
     ],
     location: CAMPUS_LOCATIONS.Library,
     foundAt: minutesAgo(now, 60),
@@ -159,17 +143,10 @@ export async function seedDemo(
     title: "Blue steel water bottle",
     publicTraits: ["blue", "steel", "bottle"],
     privateDetails: [
-      detail(
-        "F4-pd-1",
-        "What animal is on the sticker on the bottle?",
-        "cat"
-      ),
-      detail(
-        "F4-pd-2",
-        "What damage is visible on the bottle?",
-        "dent",
-        ["dented"]
-      ),
+      detail("F4-pd-1", "What animal is on the sticker on the bottle?", "cat"),
+      detail("F4-pd-2", "What damage is visible on the bottle?", "dent", [
+        "dented"
+      ]),
       detail("F4-pd-3", "What is the initial engraved on the base?", "a")
     ],
     location: CAMPUS_LOCATIONS.Canteen,
@@ -200,18 +177,12 @@ export async function seedDemo(
         "What is written on the name tag inside the bag?",
         "meera"
       ),
-      detail(
-        "F5-pd-2",
-        "What colour is the keychain on the strap?",
-        "red",
-        ["maroon"]
-      ),
-      detail(
-        "F5-pd-3",
-        "What damage is visible on the zip?",
-        "broken",
-        ["break"]
-      )
+      detail("F5-pd-2", "What colour is the keychain on the strap?", "red", [
+        "maroon"
+      ]),
+      detail("F5-pd-3", "What damage is visible on the zip?", "broken", [
+        "break"
+      ])
     ],
     location: CAMPUS_LOCATIONS.Library,
     foundAt: minutesAgo(now, 2 * 24 * 60),

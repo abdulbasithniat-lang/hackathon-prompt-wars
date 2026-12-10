@@ -88,9 +88,12 @@ async function insertImageCase(): Promise<{
     title: "Black leather wallet with photo",
     publicTraits: ["wallet", "black", "leather"],
     privateDetails: [
-      detail("pd-sticker", "What colour is the sticker inside the wallet?", "blue", [
-        "navy"
-      ]),
+      detail(
+        "pd-sticker",
+        "What colour is the sticker inside the wallet?",
+        "blue",
+        ["navy"]
+      ),
       detail("pd-initial", "What is the first letter of your surname?", "R"),
       detail("pd-damage", "What damage is visible on the wallet?", "torn", [
         "tear"
@@ -149,8 +152,15 @@ describe("service surface", () => {
     expect(meta.body.scoring.autoThreshold).toBe(0.75);
     expect(meta.body.verification.maxAttempts).toBe(2);
 
+    const stats = await request(ctx.app).get("/api/stats").expect(200);
+    expect(stats.body.openFound).toBeGreaterThanOrEqual(1);
+    expect(stats.body.openLost).toBeGreaterThanOrEqual(1);
+    expect(JSON.stringify(stats.body)).not.toMatch(/student@campus\.edu/i);
+
     const page = await request(ctx.app).get("/").expect(200);
-    expect(page.headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(page.headers["content-security-policy"]).toContain(
+      "default-src 'self'"
+    );
     expect(page.headers["x-content-type-options"]).toBe("nosniff");
     expect(page.headers["x-powered-by"]).toBeUndefined();
   });
@@ -448,9 +458,9 @@ describe("admin review", () => {
       .expect(401);
     expect(wrong.body.error.code).toBe("UNAUTHORIZED");
 
-    const ok = await admin(
-      request(ctx.app).get("/api/admin/dashboard")
-    ).expect(200);
+    const ok = await admin(request(ctx.app).get("/api/admin/dashboard")).expect(
+      200
+    );
     expect(ok.body.counts.openFound).toBeGreaterThanOrEqual(1);
     expect(ok.body.needsReview.length).toBeGreaterThanOrEqual(2);
     expect(
@@ -471,9 +481,7 @@ describe("admin review", () => {
         matchId: string | null;
         foundItemId: string;
       }>
-    ).find(
-      (entry) => entry.kind === "match" && entry.foundItemId === "F2"
-    );
+    ).find((entry) => entry.kind === "match" && entry.foundItemId === "F2");
 
     expect(review?.matchId).toBeTruthy();
 
@@ -551,9 +559,7 @@ describe("protected item photos", () => {
     expect(passed.body.imageToken).toBeTruthy();
     expect(passed.body.imageUrl).toContain("/image?token=");
 
-    const image = await request(ctx.app)
-      .get(passed.body.imageUrl)
-      .expect(200);
+    const image = await request(ctx.app).get(passed.body.imageUrl).expect(200);
     expect(image.headers["content-type"]).toContain("image/png");
     expect(image.headers["cache-control"]).toContain("no-store");
     expect(Buffer.isBuffer(image.body)).toBe(true);
