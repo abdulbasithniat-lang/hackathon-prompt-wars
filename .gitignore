@@ -7,8 +7,10 @@
 /.next/
 /out/
 
-# production
+# production & test artifacts
 /build
+/.test-dist
+/data
 
 # misc
 .DS_Store
